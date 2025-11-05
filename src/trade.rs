@@ -85,7 +85,7 @@ impl Trader {
             category,
             symbol: Cow::Borrowed(symbol),
             side,
-            qty,
+            qty: Cow::from(qty.to_string()),
             order_type: OrderType::Limit,
             position_idx: Some(mode),
             order_link_id: Some(generate_random_uid(36).into()),

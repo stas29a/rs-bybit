@@ -30,7 +30,7 @@ pub struct PositionInfo {
     /// The position side (Buy, Sell, or None).
     ///
     /// Indicates whether the position is long (Buy), short (Sell), or closed (None). Bots use this to track position direction and calculate net exposure.
-    #[serde(deserialize_with = "empty_string_as_none")]
+    #[serde(default, deserialize_with = "empty_string_as_none")]
     pub side: Option<Side>,
 
     /// The position size (in base asset).
@@ -42,13 +42,13 @@ pub struct PositionInfo {
     /// The average entry price of the position (optional).
     ///
     /// The average price at which the position was opened. Bots use this to calculate unrealized P&L and assess position profitability.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub avg_price: Option<f64>,
 
     /// The position value (optional).
     ///
     /// The monetary value of the position (`size` * `avg_price`). Bots use this to calculate margin requirements and exposure in the settlement currency.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub position_value: Option<f64>,
 
     /// The trade mode (0 for cross margin, 1 for isolated margin).
@@ -74,43 +74,43 @@ pub struct PositionInfo {
     /// The leverage applied to the position (optional).
     ///
     /// The leverage multiplier (e.g., `10` for 10x). Bots use this to calculate margin requirements and assess risk exposure.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub leverage: Option<f64>,
 
     /// The position’s margin balance.
     ///
     /// The amount of margin allocated to the position. Bots use this to monitor margin health and prevent liquidation.
-    #[serde(with = "string_to_float")]
-    pub position_balance: f64,
+    #[serde(default, with = "string_to_float_optional")]
+    pub position_balance: Option<f64>,
 
     /// The mark price of the position.
     ///
     /// The current mark price used for P&L calculations in perpetual futures. Bots use this to calculate unrealized P&L and assess position health.
-    #[serde(with = "string_to_float")]
-    pub mark_price: f64,
+    #[serde(with = "string_to_float_optional")]
+    pub mark_price: Option<f64>,
 
     /// The liquidation price (optional).
     ///
     /// The price at which the position will be liquidated. Bots use this to set stop-loss orders or trigger risk management actions.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub liq_price: Option<f64>,
 
     /// The bankruptcy price (optional).
     ///
     /// The price at which the position would result in account bankruptcy. Bots use this as a critical risk threshold for position management.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub bust_price: Option<f64>,
 
     /// The maintenance margin for the position (optional).
     ///
     /// The minimum margin required to maintain the position. Bots use this to calculate margin ratios and avoid liquidation.
-    #[serde(rename = "positionMM", with = "string_to_float_optional")]
+    #[serde(default, rename = "positionMM", with = "string_to_float_optional")]
     pub position_mm: Option<f64>,
 
     /// The initial margin for the position (optional).
     ///
     /// The initial margin required to open the position. Bots use this to calculate leverage and margin utilization.
-    #[serde(rename = "positionIM", with = "string_to_float_optional")]
+    #[serde(default, rename = "positionIM", with = "string_to_float_optional")]
     pub position_im: Option<f64>,
 
     /// The take-profit/stop-loss mode (e.g., "Full", "Partial").
@@ -127,7 +127,7 @@ pub struct PositionInfo {
     /// The stop-loss price (optional).
     ///
     /// The price at which the position will automatically close to limit losses. Bots use this to manage downside risk.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub stop_loss: Option<f64>,
 
     /// The trailing stop value.
@@ -138,13 +138,13 @@ pub struct PositionInfo {
     /// The unrealized profit and loss (optional).
     ///
     /// The current unrealized P&L for the position, based on the mark price. Bots use this to monitor position profitability in real time.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub unrealised_pnl: Option<f64>,
 
     /// The cumulative realized profit and loss (optional).
     ///
     /// The total realized P&L for the position from all executions. Bots use this to track historical performance.
-    #[serde(with = "string_to_float_optional")]
+    #[serde(default, with = "string_to_float_optional")]
     pub cum_realised_pnl: Option<f64>,
 
     /// The sequence number of the position update.
@@ -155,29 +155,29 @@ pub struct PositionInfo {
     /// Indicates if the position is reduce-only.
     ///
     /// `true` if the position can only be reduced (e.g., closing trades only). Bots use this to enforce position management rules.
-    pub is_reduce_only: bool,
+    pub is_reduce_only: Option<bool>,
 
     /// The timestamp of the last margin maintenance update (optional).
     ///
     /// Indicates when the margin maintenance requirements were last updated. Bots use this to monitor margin health over time.
-    #[serde(with = "string_to_u64_optional")]
+    #[serde(default, with = "string_to_u64_optional")]
     pub mmr_sys_updated_time: Option<u64>,
 
     /// The timestamp of the last leverage update (optional).
     ///
     /// Indicates when the leverage settings were last updated. Bots use this to track changes in risk exposure.
-    #[serde(with = "string_to_u64_optional")]
+    #[serde(default, with = "string_to_u64_optional")]
     pub leverage_sys_updated_time: Option<u64>,
 
     /// The timestamp when the position was created.
     ///
     /// Indicates when the position was opened. Bots use this to calculate position duration and align with other time-series data.
-    #[serde(with = "string_to_u64")]
-    pub created_time: u64,
+    #[serde(default, with = "string_to_u64_optional")]
+    pub created_time: Option<u64>,
 
     /// The timestamp of the last position update.
     ///
     /// Indicates when the position was last modified (e.g., size or margin changes). Bots use this to track position changes in real time.
-    #[serde(with = "string_to_u64")]
-    pub updated_time: u64,
+    #[serde(default, with = "string_to_u64_optional")]
+    pub updated_time: Option<u64>,
 }

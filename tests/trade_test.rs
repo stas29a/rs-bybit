@@ -64,14 +64,14 @@ mod tests {
             OrderRequest {
                 symbol: "ETHUSDT".into(),
                 side: Side::Buy,
-                qty: 100.0,
+                qty: "100.0".into(),
                 order_type: OrderType::Market,
                 ..Default::default()
             },
             OrderRequest {
                 symbol: "BTCUSDT".into(),
                 side: Side::Buy,
-                qty: 100.0,
+                qty: "100.0".into(),
                 order_type: OrderType::Market,
                 ..Default::default()
             },

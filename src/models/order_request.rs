@@ -10,7 +10,7 @@ use crate::prelude::*;
 /// Bybit's API constraints (e.g., valid symbol, quantity precision). Incorrect
 /// configurations can lead to order rebing, insufficient margin, or unintended
 /// liquidations.
-#[derive(Clone, Default, Serialize)]
+#[derive(Clone, Default, Serialize, Debug)]
 pub struct OrderRequest<'a> {
     /// The category of the trading product (e.g., Spot, Linear for perpetual futures).
     ///
@@ -66,7 +66,7 @@ pub struct OrderRequest<'a> {
     /// maximum limits, which vary by symbol. Bots must validate quantity against account
     /// balance, margin requirements, and symbol constraints to avoid rejections. Overly
     /// large quantities can trigger liquidations if the market moves against the position.
-    pub qty: f64,
+    pub qty: Cow<'a, str>,
 
     /// The unit for market orders (optional, used in specific cases).
     ///
@@ -280,7 +280,7 @@ impl<'a> OrderRequest<'a> {
             is_leverage: None,
             side: Side::default(),
             order_type: OrderType::Market,
-            qty: 0.00,
+            qty: Cow::Borrowed("0.0"),
             market_unit: None,
             price: None,
             trigger_direction: None,
@@ -319,7 +319,7 @@ impl<'a> OrderRequest<'a> {
         leverage: Option<bool>,
         side: Side,
         order_type: OrderType,
-        qty: f64,
+        qty: &'a str,
         market_unit: Option<f64>,
         price: Option<f64>,
         trigger_direction: Option<bool>,
@@ -350,7 +350,7 @@ impl<'a> OrderRequest<'a> {
             is_leverage: leverage,
             side,
             order_type,
-            qty,
+            qty: Cow::Borrowed(qty),
             market_unit,
             price,
             trigger_direction,
@@ -385,7 +385,7 @@ impl<'a> OrderRequest<'a> {
     pub fn spot_limit_with_market_tpsl(
         symbol: &'a str,
         side: Side,
-        qty: f64,
+        qty: &'a str,
         price: f64,
         tp: f64,
         sl: f64,
@@ -395,7 +395,7 @@ impl<'a> OrderRequest<'a> {
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Limit,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::PostOnly.as_str())),
             take_profit: Some(tp),
@@ -413,7 +413,7 @@ impl<'a> OrderRequest<'a> {
     pub fn spot_limit_with_limit_tpsl(
         symbol: &'a str,
         side: Side,
-        qty: f64,
+        qty: &'a str,
         price: f64,
         tp: f64,
         sl: f64,
@@ -423,7 +423,7 @@ impl<'a> OrderRequest<'a> {
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Limit,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::PostOnly.as_str())),
             take_profit: Some(tp),
@@ -440,13 +440,13 @@ impl<'a> OrderRequest<'a> {
     /// Constructs a spot limit order that only adds liquidity (maker order). Useful for
     /// minimizing fees but risks non-execution if the market moves away. Bots should
     /// monitor order book depth to ensure the price is competitive.
-    pub fn spot_postonly(symbol: &'a str, side: Side, qty: f64, price: f64) -> Self {
+    pub fn spot_postonly(symbol: &'a str, side: Side, qty: &'a str, price: f64) -> Self {
         Self {
             category: Category::Spot,
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Limit,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::PostOnly.as_str())),
             ..Self::default()
@@ -462,7 +462,7 @@ impl<'a> OrderRequest<'a> {
         symbol: &'a str,
         side: Side,
         price: f64,
-        qty: f64,
+        qty: &'a str,
         order_link_id: Option<&'a str>,
     ) -> Self {
         Self {
@@ -470,7 +470,7 @@ impl<'a> OrderRequest<'a> {
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Limit,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::GTC.as_str())),
             order_link_id: order_link_id.map(Cow::Borrowed),
@@ -483,13 +483,13 @@ impl<'a> OrderRequest<'a> {
     /// Constructs a spot order using margin (borrowed funds). Leverage increases
     /// potential returns but also liquidation risk. Bots must monitor margin levels
     /// and ensure sufficient collateral to avoid forced liquidations.
-    pub fn spot_margin(symbol: &'a str, side: Side, qty: f64, price: f64) -> Self {
+    pub fn spot_margin(symbol: &'a str, side: Side, qty: &'a str, price: f64) -> Self {
         Self {
             category: Category::Spot,
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Market,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::PostOnly.as_str())),
             is_leverage: Some(true),
@@ -501,13 +501,13 @@ impl<'a> OrderRequest<'a> {
     /// Constructs a spot market order for immediate execution. Ideal for strategies
     /// prioritizing speed over price control. Bots should account for slippage and
     /// taker fees, which can impact profitability in volatile markets.
-    pub fn spot_market(symbol: &'a str, side: Side, qty: f64) -> Self {
+    pub fn spot_market(symbol: &'a str, side: Side, qty: &'a str,) -> Self {
         Self {
             category: Category::Spot,
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Market,
-            qty,
+            qty: Cow::Borrowed(qty),
             time_in_force: Some(Cow::Borrowed(TimeInForce::IOC.as_str())),
             ..Self::default()
         }
@@ -520,7 +520,7 @@ impl<'a> OrderRequest<'a> {
     pub fn futures_limit_with_market_tpsl(
         symbol: &'a str,
         side: Side,
-        qty: f64,
+        qty: &'a str,
         price: f64,
         tp: f64,
         sl: f64,
@@ -530,7 +530,7 @@ impl<'a> OrderRequest<'a> {
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Limit,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::PostOnly.as_str())),
             reduce_only: Some(false),
@@ -550,7 +550,7 @@ impl<'a> OrderRequest<'a> {
     pub fn futures_limit_with_limit_tpsl(
         symbol: &'a str,
         side: Side,
-        qty: f64,
+        qty: &'a str,
         price: f64,
         tp: f64,
         sl: f64,
@@ -560,7 +560,7 @@ impl<'a> OrderRequest<'a> {
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Limit,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::PostOnly.as_str())),
             reduce_only: Some(false),
@@ -580,13 +580,13 @@ impl<'a> OrderRequest<'a> {
     /// for strategies needing fast entry or exit. Bots should account for slippage and
     /// taker fees, which can be significant in perpetual futures due to leverage and
     /// volatility.
-    pub fn futures_market(symbol: &'a str, side: Side, qty: f64) -> Self {
+    pub fn futures_market(symbol: &'a str, side: Side, qty: &'a str) -> Self {
         Self {
             category: Category::Linear,
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Market,
-            qty,
+            qty: Cow::Borrowed(qty),
             time_in_force: Some(Cow::Borrowed(TimeInForce::IOC.as_str())),
             reduce_only: Some(false),
             ..Self::default()
@@ -601,7 +601,7 @@ impl<'a> OrderRequest<'a> {
     pub fn futures_close_limit(
         symbol: &'a str,
         side: Side,
-        qty: f64,
+        qty: &'a str,
         price: f64,
         order_link_id: &'a str,
     ) -> Self {
@@ -610,7 +610,7 @@ impl<'a> OrderRequest<'a> {
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Limit,
-            qty,
+            qty: Cow::Borrowed(qty),
             price: Some(price),
             time_in_force: Some(Cow::Borrowed(TimeInForce::GTC.as_str())),
             order_link_id: Some(Cow::Borrowed(order_link_id)),
@@ -623,13 +623,13 @@ impl<'a> OrderRequest<'a> {
     /// Constructs a perpetual futures market order to immediately close an existing
     /// position. Ideal for rapid exits in volatile markets. Bots should ensure the
     /// quantity matches the open position and account for slippage and fees.
-    pub fn futures_market_close(symbol: &'a str, side: Side, qty: f64) -> Self {
+    pub fn futures_market_close(symbol: &'a str, side: Side, qty: &'a str) -> Self {
         Self {
             category: Category::Linear,
             symbol: Cow::Borrowed(symbol),
             side,
             order_type: OrderType::Market,
-            qty,
+            qty: Cow::Borrowed(qty),
             time_in_force: Some(Cow::Borrowed(TimeInForce::IOC.as_str())),
             reduce_only: Some(true),
             ..Self::default()
